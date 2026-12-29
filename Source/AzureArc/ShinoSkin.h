@@ -25,7 +25,7 @@ struct FShinoSkin {
  int32 Hips=0,Head=0,Sword=0,RFoot=0,LFoot=0;
  bool Loaded=false;
  bool Load();
- void Evaluate(UProceduralMeshComponent* Mesh,int32 Id,float T,float Mix,float Stride,float Time,float Yaw);
+ void Evaluate(UProceduralMeshComponent* Mesh,int32 Id,float T,float Mix,float Stride,float Time,float Yaw,float Hurt);
  FTransform Weapon() const;
  FTransform Boot(bool Right) const;
 };

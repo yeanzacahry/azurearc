@@ -10,7 +10,7 @@ bool FShinoSkin::Load(){
  FMemoryReader rd(data);
  int32 magic=0,b=0,n=0,m=0;
  rd<<magic<<b<<n<<m<<Hips<<Head<<Sword<<RFoot<<LFoot;
- if(magic!=1204||b!=159||n<=0||n>120000||m<=0||m>600000||m%3)return false;
+ if(magic!=1205||b!=159||n<=0||n>120000||m<=0||m>600000||m%3)return false;
  auto vector=[&](){float a[3]={};rd.Serialize(a,sizeof a);return FVector(a[0],a[1],a[2]);};
  for(int i=0;i<b;i++){
   Joint item{};rd<<item.Parent<<item.Flags;item.Pivot=vector();
@@ -35,7 +35,7 @@ bool FShinoSkin::Load(){
  }
  Tri.SetNum(m);rd.Serialize(Tri.GetData(),m*4);
  for(int j:Tri)if(!Points.IsValidIndex(j))return false;
- Takes.SetNum(14);
+ Takes.SetNum(18);
  for(auto& take:Takes){
   int32 len=0;rd<<len;if(len<2||len>900)return false;
   take.SetNum(len);
@@ -51,19 +51,28 @@ bool FShinoSkin::Load(){
  if(rd.IsError()||!rd.AtEnd())return false;
  Current.Init(FTransform::Identity,b);Previous=Current;
  Colors.SetNum(n);Out.SetNum(n);Normals.SetNum(n);
- UE_LOG(LogTemp,Display,TEXT("SHINO: %d vertices, %d weighted, %d triangles, %d joints, 14 clips"),n,weighted,m/3,b);
+ UE_LOG(LogTemp,Display,TEXT("SHINO: %d vertices, %d weighted, %d triangles, %d joints, 18 clips"),n,weighted,m/3,b);
  Loaded=true;return true;
 }
 
-void FShinoSkin::Evaluate(UProceduralMeshComponent* mesh,int32 id,float t,float mix,float stride,float time,float yaw){
+void FShinoSkin::Evaluate(UProceduralMeshComponent* mesh,int32 id,float t,float mix,float stride,float time,float yaw,float hurt){
  const auto& take=Takes[id];
  float at=FMath::Clamp(t,0.f,1.f)*(take.Num()-1);
  int j=FMath::Min(int(at),take.Num()-2);float u=at-j;
  const Key& a=take[j];const Key& b=take[j+1];
+ // Add the chest recoil in model space. Keep the running legs and weapon aim intact.
+ const auto& impact=Takes[17];
+ const float ht=FMath::Clamp((.39f-hurt)/.36f,0.f,1.f)*(impact.Num()-1);
+ const int hi=FMath::Min(int(ht),impact.Num()-2);
+ const float force=FMath::SmoothStep(0.f,.057f,.43f-hurt)*FMath::SmoothStep(0.f,.14f,hurt)*(id==0||id==1||id>=14?.92f:.33f);
  for(int i=0;i<Bind.Num();i++){
   auto& bone=Bind[i];
   FQuat q=FQuat::Slerp(a.Rotation[i],b.Rotation[i],u);
-  if(id==1&&(bone.Flags&2))q=FQuat(FVector::UpVector,FMath::DegreesToRadians(stride))*q;
+  if(force>0&&i>Hips&&!(bone.Flags&2)){
+   FQuat recoil=FQuat::Slerp(impact[hi].Rotation[i],impact[hi+1].Rotation[i],ht-hi)*impact.Last().Rotation[i].Inverse();
+   q=FQuat::Slerp(FQuat::Identity,recoil,force)*q;
+  }
+  if((id==1||(id>=14&&id<=16))&&(bone.Flags&2))q=FQuat(FVector::UpVector,FMath::DegreesToRadians(stride))*q;
   FVector anchor=bone.Parent<0?bone.Pivot:Current[bone.Parent].TransformPosition(bone.Pivot);
   if(i==Hips)anchor+=FMath::Lerp(a.Offset,b.Offset,u);
   if(mix>0){

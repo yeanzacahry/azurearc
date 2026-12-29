@@ -49,7 +49,7 @@ for mid,objname in enumerate(['Shino.Face','Shino.Costume','Shino.Hair']):
     mapping[key]=len(vertices)
     vertices.append(struct.pack('<21f5i',*positions[vi],*normal[vi],*blink[vi],*aim[vi],u,v_,*color,*[x/total for k,x in groups],*[k for k,x in groups],mat))
    inds.append(mapping[key])
-put('4i',1204,len(keys),len(vertices),len(inds))
+put('4i',1205,len(keys),len(vertices),len(inds))
 for k in ('J_Bip_C_Hips','J_Bip_C_Head','Edge','J_Bip_R_Foot','J_Bip_L_Foot'):put('i',slots[k])
 for i,k in enumerate(keys):
  bone=rig.data.bones[k];parent=slots[bone.parent.name] if bone.parent else -1
@@ -59,7 +59,7 @@ for i,k in enumerate(keys):
  if any(a in k for a in ('UpperLeg','LowerLeg','Foot','Toe','Skirt')):flags|=2
  put('ii3f',parent,flags,*ue(bone.head_local))
 buf.write(b''.join(vertices));buf.write(np.array(inds,dtype='<i4').tobytes())
-marks=[sc.timeline_markers[name].frame for name in ['Idle','Run','Cut','Return','Orbit','Slip','Surge','Cinder','Rise','Comet','Needle','Reed','Dragon','Ward']]+[sc.frame_end+1]
+marks=[sc.timeline_markers[name].frame for name in ['Idle','Run','Cut','Return','Orbit','Slip','Surge','Cinder','Rise','Comet','Needle','Reed','Dragon','Ward','StrafeLeft','StrafeRight','Retreat','Flinch']]+[sc.frame_end+1]
 joints=[rig.pose.bones[k] for k in keys]
 face=b.data.objects['Shino.Face'].data.shape_keys.key_blocks
 for start,end in zip(marks,marks[1:]):

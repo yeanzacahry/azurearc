@@ -2,7 +2,7 @@
 sc.render.fps=60
 sys.path.insert(0,str(base/'Art'))
 import retarget as lib
-clips=[('Idle',150),('Run',34),('Cut',26),('Return',28),('Orbit',42),('Slip',24),('Surge',48),('Cinder',34),('Rise',36),('Comet',54),('Needle',28),('Reed',30),('Dragon',42),('Ward',30)]
+clips=[('Idle',150),('Run',34),('Cut',26),('Return',28),('Orbit',42),('Slip',24),('Surge',48),('Cinder',34),('Rise',36),('Comet',54),('Needle',28),('Reed',30),('Dragon',42),('Ward',30),('StrafeLeft',32),('StrafeRight',32),('Retreat',36),('Flinch',20)]
 def clamp(t):return max(0,min(1,t))
 def smooth(t):
  t=clamp(t);return t*t*(3-2*t)
@@ -194,6 +194,37 @@ def pose(i,t):
   focus+=4*sin(ph);nod+=1.8*sin(ph-.35);bank+=2.5*sin(ph-.7)
   twist+=3*sin(ph-.42);arm+=3*sin(ph-.64)
   edge+=4*sin(ph-.87)
+ if i in (14,15,16):
+  # 168 cm per lateral cycle, 194 cm retreat. The stance foot moves at
+  # the negative of the actor velocity along the combat movement axis.
+  side=1 if i==14 else -1 if i==15 else 0
+  retreat=not side
+  shift=2+side*3.1+2.5*cos(ph-.38)
+  forward=1+2.1*sin(ph-.25)-retreat*2
+  drop=11+2.7*cos(2*ph-1.55)+.8*sin(ph)
+  hip=-9+8*cos(ph-.55)+side*6
+  twist=-13-10*cos(ph-.81)+side*9
+  bank=side*10-3*co;lean=11+2.8*cos(2*ph-.46)-retreat*12
+  focus=side*3+2*sn;nod=-1.7*cos(2*ph-1.1)
+  drive=14+5*cos(2*ph-.47);whip=side*19+5*sin(ph)
+  arm=33-13*cos(ph-.32);shoulder=-33-9*co
+  elbow=42+12*sin(ph-.42);off=16+24*cos(ph-.28)
+  fan=31+6*co;fold=51+12*sn
+  edge=-43+9*cos(ph-.72);elev=-7+7*sin(ph-.42)
+  for k in (-1,1):
+   u=(t+(.5 if k==1 else 0))%1
+   contact=.31 if retreat else .235
+   dist=194 if retreat else 168
+   # Hermite swing preserves contact speed at both ends.
+   if u<=contact: offset=(contact*.5-u)*dist; lift=0
+   else:
+    v=(u-contact)/(1-contact)
+    offset=dist*(contact*.5-u+smooth(v))
+    lift=(22 if retreat else 15)*sin(pi*v)**2
+   if retreat:
+    feet[k]=[k*(11+lift*.13),-offset,lift,(-14*sn if k<0 else 14*sn)*lift/22,k*9]
+   else:
+    feet[k]=[k*22+side*offset,-k*11,lift,12*lift/15,k*8+side*15]
  # Solve the two leg chains from the intended foot contacts. Knees bend toward the toes.
  root=V((shift,-forward,-drop));H=rot(z=hip)
  G={'Hips':H,'Body':rot(lean*.84,bank,twist),'Head':rot(nod+.26*lean,bank*.22,focus)}

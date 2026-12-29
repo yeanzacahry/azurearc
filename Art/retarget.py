@@ -17,6 +17,7 @@ sequences={
  7:('Sword_Attack',[(0,0),(.28,10),(.46,13.6),(.67,17),(1,24)]),
  8:('Sword_Sweep',[(0,0),(.3,12.2),(.465,14),(.65,15.8),(1,23)]),
  9:('Sword_Slam',[(0,0),(.36,14),(.565,19.4),(.70,22),(1,35)]),
+ 17:('Hit_Chest',[(0,0),(1,10)]),
  13:('Sword_Block',[(0,0),(.19,4),(.66,14),(1,33)])
 }
 def clock(knots,t):
@@ -71,10 +72,10 @@ def blend(i,t):
  if i in (0,1):return 1
  return 1-smooth((t-(.75 if i!=13 else .78))/(.25 if i!=13 else .22))
 def target(i,t):
- p,r=sample(i,t if i<2 else min(t,.75))
+ p,r=sample(i,t if i<2 or i==17 else min(t,.75))
  # Both avatars use the same units and -Y forward. Preserve lateral and vertical
  # movement, leaving locomotion along the world path to the gameplay code.
- origin=V((0,8.6 if i==0 else 6 if i==1 else 1,0))
+ origin=V((0,8.6 if i in (0,17) else 6 if i==1 else 1,0))
  root=p[51]-origin
  root.x*=.91;root.y*=.9;root.z=94+(root.z-91.7)*.94
  G={'Hips':r[51],'Body':r[40],'Head':r[0]}
@@ -108,7 +109,7 @@ def target(i,t):
    q=r[j]
    G[name+str(s)]=(q@V((0,0,-1))).rotation_difference(goal)@q
  # Grip follows the imported hand; relaxed and sprint clips have no weapon.
- if i==0:G['Blade']=r[36]@rot(28,0,-35)
+ if i in (0,17):G['Blade']=r[36]@rot(28,0,-35)
  elif i==1:G['Blade']=rot(11+7*sin(t*2*pi),0,-128+19*sin(t*2*pi))
  else:G['Blade']=r[36]
  grip=root+r[51]@V((0,0,6))+G['Body']@V((-19,0,30))+G['Arm-1']@V((-1,0,-28))+G['Elbow-1']@V((0,0,-29))
@@ -124,7 +125,7 @@ def mixed(i,t):
   return o.lerp(offset,w),{k:f[k].slerp(q,w) for k,q in g.items()}
  return offset,g
 def extra(i,t):
- p,r=sample(i,t if i<2 else min(t,.75));w=blend(i,t)
+ p,r=sample(i,t if i<2 or i==17 else min(t,.75));w=blend(i,t)
  if w<1:
   _,idle=sample(0,0)
   r={k:idle[k].slerp(q,w) for k,q in r.items()}

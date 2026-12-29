@@ -123,7 +123,7 @@ for poly in mesh.polygons:
  poly.material_index=palette[color]
 # Retarget from the seven existing combat clips. Global orientations are
 # converted to local rotations on the unmodified VRM bind skeleton.
-clips=['Idle','Run','Cut','Return','Orbit','Slip','Surge','Cinder','Rise','Comet','Needle','Reed','Dragon','Ward']
+clips=['Idle','Run','Cut','Return','Orbit','Slip','Surge','Cinder','Rise','Comet','Needle','Reed','Dragon','Ward','StrafeLeft','StrafeRight','Retreat','Flinch']
 frame=0
 rotations={k:[] for k in J};moves=[]
 def smooth(t):
@@ -146,7 +146,7 @@ for ci,title in enumerate(clips):
   # Shift the standing height to compensate for the different ankle lengths.
   # Keep the new loafer sole just above the ground at full knee extension.
   moves.append(rootpos+V((0,0,-.5)))
-  power=(sin(t*pi)**2 if ci>=2 else .46 if ci==1 else .10)
+  power=(sin(t*pi)**2 if ci>=2 and ci not in (14,15,16) else .46 if ci in (1,14,15,16) else .10)
   flow=12*power+3*sin(phase)
   body=q[1];head=q[14]
   G={2:Q(),3:Q(),4:Q(),5:q[0],6:q[0].slerp(body,.44),7:q[0].slerp(body,.82),8:body,
@@ -214,7 +214,7 @@ for ci,title in enumerate(clips):
    while parents[at]!=14:at=parents[at];depth+=1
    long=44<=k<=77
    if long:
-    rootang=6+power*26+(16 if ci==1 else 0)
+    rootang=6+power*26+(16 if ci in (1,14,15,16) else 0)
     wind=sin(phase-.54*depth+.11*at)
     signed=(-1 if ci==3 else 1)
     G[k]=G[parent]@rot((rootang if depth==0 else -rootang*.10)+wind*(2+power*3),

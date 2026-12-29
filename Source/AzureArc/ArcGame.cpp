@@ -115,7 +115,7 @@ bool AArcPlayer::LoadModel(){
  if(!FFileHelper::LoadFileToArray(data,*(FPaths::ProjectContentDir()/TEXT("ArcData/Sora.arc"))))return false;
  FMemoryReader in(data);
  int32 magic=0,n=0,m=0,cnt=0;in<<magic<<n<<m<<Bones<<cnt;
- if(magic!=901||n<=0||n>100000||m<=0||m>600000||cnt!=14||Bones!=17)return false;
+ if(magic!=901||n<=0||n>100000||m<=0||m>600000||cnt!=18||Bones!=17)return false;
  Source.SetNum(n);Verts.SetNum(n);Normals.SetNum(n);UV.SetNum(n);Tints.SetNum(n);Pose.Init(FTransform::Identity,Bones);
  for(auto& v:Source){
   float f[10]={};in.Serialize(f,sizeof f);in<<v.Bone;
@@ -137,13 +137,14 @@ bool AArcPlayer::LoadModel(){
  return !in.IsError()&&in.AtEnd();
 }
 void AArcPlayer::Animate(float dt){
- int take=Action;
+ int take=Action==1?Locomotion:Action;
  if(!Skill&&Weapon&&Action>=2&&Action<=4)take=7+(Weapon-1)*3+Action-2;
  const bool ward=Guard>0&&Action==0;
  if(ward)take=13;
- if(LastTake!=take&&LastTake>=0&&(LastTake==13||take==13)){
+ if(LastTake!=take&&LastTake>=0&&(LastTake==13||take==13||((LastTake>=14||LastTake==1)&&(take>=14||take==1)))){
+  if(Testing)UE_LOG(LogTemp,Display,TEXT("Arc gait %d to %d"),LastTake,take);
   Previous=Pose;if(bAnime)Avatar.Previous=Avatar.Current;
-  BlendDuration=ward?.065f:.13f;Blend=1;
+  BlendDuration=ward?.065f:take>=14?.105f:.13f;Blend=1;
  }
  LastTake=take;
  const float phase=ward?Sat(1-Guard*2):Sat(ActionTime/Moves[Action].Length);
@@ -162,6 +163,13 @@ void AArcPlayer::Animate(float dt){
   const auto& from=clip[j*Bones+i];const auto& to=clip[(j+1)*Bones+i];
   FQuat q=FQuat::Slerp(from.GetRotation(),to.GetRotation(),t-j);
   V anchor=i?Pose[parent[i]].TransformPosition(pivot[i]):FMath::Lerp(from.TransformPosition(pivot[i]),to.TransformPosition(pivot[i]),t-j);
+  if(!bAnime&&Hurt>0&&(i==1||i==6||i==7||i>=12)){
+   const auto& reaction=Clips[17];const int frames=reaction.Num()/Bones;
+   const float at=Sat((.39f-Hurt)/.36f)*(frames-1);int k=FMath::Min(int(at),frames-2);
+   const float force=Ease((.43f-Hurt)/.057f)*Ease(Hurt/.14f)*(Action<2?.92f:.33f);
+   FQuat delta=FQuat::Slerp(reaction[k*Bones+i].GetRotation(),reaction[(k+1)*Bones+i].GetRotation(),at-k)*reaction[(frames-1)*Bones+i].GetRotation().Inverse();
+   q=FQuat::Slerp(FQuat::Identity,delta,force)*q;
+  }
   if(Action==1&&((i>=3&&i<=5)||(i>=9&&i<=11)))q=FQuat(Z,FMath::DegreesToRadians(StrideYaw))*q;
   if(outgoing>0){
    q=FQuat::Slerp(q,Previous[i].GetRotation(),outgoing);
@@ -172,7 +180,7 @@ void AArcPlayer::Animate(float dt){
  MotionClock+=dt;
  const float progress=ActionTime/Moves[Action].Length;
  if(bAnime){
-  Avatar.Evaluate(Model,take,phase,outgoing,StrideYaw,Age,Yaw);
+  Avatar.Evaluate(Model,take,phase,outgoing,StrideYaw,Age,Yaw,Hurt);
   Pose[16]=Avatar.Weapon();
  }
  if(Weapon){
@@ -257,7 +265,7 @@ void AArcPlayer::ResetStage(){
  for(int i=0;i<3;i++){
   auto& d=Targets[i];d.Home=d.Position;d.Delay=.94f+i*1.57f;d.Ranged=i==2;
  }
- Engaged=Testing;Health=300;Energy=50;Age=WaveCD=GuardCD=Guard=Hurt=Immune=Reward=Burst=BufferTime=0;
+ Locomotion=1;LastTake=-1;Engaged=Testing;Health=300;Energy=50;Age=WaveCD=GuardCD=Guard=Hurt=Immune=Reward=Burst=BufferTime=0;
  Kills=Skill=Buffered=Pulses=Notice=0;NextWeapon=-1;Recoil=V::ZeroVector;Waves.Reset();
  Travel=V::ZeroVector;ViewAnchor=GetActorLocation();ClothReady=false;MotionClock=FovPush=PendingSkill=PendingCut=SwingYaw=StrideYaw=0;Ribbon.Reset();
  Action=0;ActionTime=0;Yaw=0;Look=0;Pitch=-11;Focus=-1;Follow=false;
@@ -470,7 +478,15 @@ void AArcPlayer::Tick(float dt){
   bool stress=FParse::Param(FCommandLine::Get(),TEXT("ArcSurvival"));
   bool film=FParse::Param(FCommandLine::Get(),TEXT("ArcFilm"));
   bool showcase=FParse::Param(FCommandLine::Get(),TEXT("Garden"));
-  if(showcase){
+  const bool steps=FParse::Param(FCommandLine::Get(),TEXT("Footwork"));
+  if(steps){
+   key(133,135,EKeys::Tab);
+   key(149,199,EKeys::D);key(240,283,EKeys::A);key(285,326,EKeys::S);
+   key(334,374,EKeys::W);key(377,445,EKeys::J);key(470,473,EKeys::E);
+   key(524,527,EKeys::Two);key(535,615,EKeys::J);
+   key(644,646,EKeys::V);key(650,688,EKeys::D);key(689,710,EKeys::S);
+   key(715,717,EKeys::V);
+  }else if(showcase){
    key(145,150,EKeys::Tab);key(153,182,EKeys::D);key(212,214,EKeys::SpaceBar);
    key(243,313,EKeys::J);key(318,323,EKeys::Two);key(345,441,EKeys::J);
    key(496,500,EKeys::E);key(554,556,EKeys::Three);key(565,643,EKeys::J);
@@ -489,11 +505,13 @@ void AArcPlayer::Tick(float dt){
    key(211,213,EKeys::SpaceBar);key(376,378,EKeys::LeftShift);
    key(1950,1952,EKeys::R);
   }
-  if(film&&TestFrame>=120&&TestFrame<900&&(showcase||!(TestFrame%2)))
+  if(steps&&film&&TestFrame>=120&&TestFrame<720)
+   FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/FString::Printf(TEXT("Dev/Steps/%04d.png"),TestFrame)),false,false);
+  else if(film&&!steps&&TestFrame>=120&&TestFrame<900&&(showcase||!(TestFrame%2)))
    FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/FString::Printf(TEXT("Dev/Film/%04d.png"),showcase?TestFrame:(TestFrame-120)/2+120)),false,false);
   else if(!film&&(TestFrame==150||TestFrame==215||TestFrame==244||TestFrame==326||TestFrame==353||TestFrame==491||TestFrame==562||TestFrame==910||TestFrame==1940))
    FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/FString::Printf(TEXT("Dev/Check%d.png"),TestFrame)),false,false);
-  if(TestFrame==(stress?1965:918)){
+  if(TestFrame==(steps?731:stress?1965:918)){
    UE_LOG(LogTemp,Display,TEXT("Arc end: move=%d target=%.0f hero=%.0f kills=%d energy=%.0f"),Action,Targets[0].HP,Health,Kills,Energy);
    FPlatformMisc::RequestExit(false);
   }
@@ -548,6 +566,7 @@ void AArcPlayer::Tick(float dt){
   dt-=held*.86f; // short impact compression, no full-frame lock
  }
  V pos=GetActorLocation();
+ const V moveFrom=pos;
  if(Action<=1){
   Travel=FMath::VInterpConstantTo(Travel,MoveInput*420,dt,MoveInput.IsNearlyZero()?3550.f:3050.f);
   int32 id=Travel.SizeSquared()<100?0:1;
@@ -557,13 +576,19 @@ void AArcPlayer::Tick(float dt){
    float target=Follow?Look:headingYaw;
    Yaw+=FMath::Clamp(FMath::FindDeltaAngleDegrees(Yaw,target)*(1-FMath::Exp(-dt*17)),-dt*675,dt*675);
    float relative=FMath::FindDeltaAngleDegrees(Yaw,headingYaw);
-   if(relative>95)relative-=180;else if(relative< -95)relative+=180;
-   StrideYaw=FMath::FInterpTo(StrideYaw,relative,dt,16);
+   const float angle=FMath::Abs(relative);
+   int next=1;
+   if(Follow){
+    if(angle>(Locomotion==16?125:136))next=16;
+    else if(angle>(Locomotion==14||Locomotion==15?34:43))next=relative<0?14:15;
+   }
+   float basis=next==16?180.f:next==14?-90.f:next==15?90.f:0.f;
+   float correction=FMath::Clamp(FMath::FindDeltaAngleDegrees(basis,relative),-43.f,43.f);
+   StrideYaw=next!=Locomotion?correction:FMath::FInterpTo(StrideYaw,correction,dt,17);
+   Locomotion=next;
    pos+=Travel*dt;
   }else if(Follow)Yaw+=FMath::FindDeltaAngleDegrees(Yaw,Look)*(1-FMath::Exp(-dt*12));
-  float rate=id?float(Travel.Size()/420):1.f;
-  if(id&&Follow&&(Travel|Facing(Look))<0)rate=-rate;
-  ActionTime=FMath::Fmod(ActionTime+dt*rate+Moves[id].Length,Moves[id].Length);
+  if(!id)ActionTime=FMath::Fmod(ActionTime+dt,Moves[0].Length);
  }else{
   auto& m=Moves[Action];float prev=ActionTime/m.Length;
   ActionTime+=dt*((Action==5||Skill)?1.f:Arms[Weapon].Rate);float t=ActionTime/m.Length;
@@ -590,13 +615,20 @@ void AArcPlayer::Tick(float dt){
   }
  }
  SetActorLocation(pos.GetClampedToMaxSize(920));
+ if(Action==1){
+  float cycle=Locomotion==1?240.f:Locomotion==16?194.f:168.f;
+  // Sample by actual ground distance. A blocked character must not keep sprinting.
+  float distance=FMath::Min(float((GetActorLocation()-moveFrom).Size2D()),float(Travel.Size2D()*dt));
+  ActionTime=FMath::Fmod(ActionTime+Moves[1].Length*distance/cycle,Moves[1].Length);
+  if(distance<dt*13&&dt>0&&Travel.Size()>60){Travel=V::ZeroVector;StartMove(0);}
+ }
  Combat(dt);
  const V center=GetActorLocation();
  ViewAnchor=center+(ViewAnchor-center).GetClampedToMaxSize(51)*FMath::Exp(-dt*14);
  float push=Action==5?5.f:Action==6?7.f:Action==1?2.f:0.f;
  if(Action>1)push*=sinf(PI*Sat(ActionTime/Moves[Action].Length));
  FovPush=FMath::FInterpTo(FovPush,push,dt,11);
- SetActorRotation(FRotator(-8*Sat(Hurt/.35f),Yaw,0));Animate(dt);DrawFX();
+ SetActorRotation(FRotator(0,Yaw,0));Animate(dt);DrawFX();
 }
 void AArcPlayer::CalcCamera(float dt,FMinimalViewInfo& view){
  FRotator angle(Pitch,Look,Kick*.46f*sinf(74*Age));

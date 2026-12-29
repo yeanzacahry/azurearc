@@ -1,0 +1,9 @@
+# Preserve asset bytes when cloning on Windows and other platforms.
+*.arc binary
+*.skin binary
+*.blend binary
+*.uasset binary
+*.glb binary
+*.vrm binary
+*.mp4 binary
+*.png binary

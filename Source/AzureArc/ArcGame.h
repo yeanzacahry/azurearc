@@ -78,7 +78,7 @@ private:
  bool Follow=false,Queued=false,Testing=false;
  FVector Heading=FVector::ForwardVector,MoveInput=FVector::ZeroVector;
  int32 Focus=-1;
- int32 LastTake=-1;
+ int32 LastTake=-1, Locomotion=1;
  void ResetStage();
  void MakeWorld();
  bool LoadModel();

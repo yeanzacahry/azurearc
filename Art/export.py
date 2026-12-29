@@ -8,7 +8,7 @@ obj=b.data.objects['Sora | Tideguard']
 mesh=obj.data
 keys=['Hips','Body','Tail-1','Thigh-1','Calf-1','Foot-1','Arm-1','Elbow-1','Tail1','Thigh1','Calf1','Foot1','Arm1','Elbow1','Head','Stream','Blade']
 assert set(keys)==set(rig.data.bones.keys())
-markers=[sc.timeline_markers[name].frame for name in ['Idle','Run','Cut','Return','Orbit','Slip','Surge']]+[sc.frame_end+1]
+markers=[sc.timeline_markers[name].frame for name in ['Idle','Run','Cut','Return','Orbit','Slip','Surge','Cinder','Rise','Comet','Needle','Reed','Dragon','Ward']]+[sc.frame_end+1]
 assert all(2<=f2-f1<=900 for f1,f2 in zip(markers,markers[1:]))
 base=Path(__file__).resolve().parents[1]
 out=base/'Content/ArcData/Sora.arc'
@@ -17,7 +17,7 @@ data=io.BytesIO()
 def put(fmt,*args):data.write(struct.pack('<'+fmt,*args))
 def xyz(x):return -x.y,-x.x,x.z
 mesh.calc_loop_triangles()
-put('5i',901,len(mesh.vertices),3*len(mesh.loop_triangles),len(keys),7)
+put('5i',901,len(mesh.vertices),3*len(mesh.loop_triangles),len(keys),14)
 material=[0]*len(mesh.vertices)
 for poly in mesh.polygons:
  for j in poly.vertices:material[j]=poly.material_index

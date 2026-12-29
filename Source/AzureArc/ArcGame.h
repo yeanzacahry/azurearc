@@ -3,6 +3,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
+#include "ShinoSkin.h"
 #include "ArcGame.generated.h"
 
 class UProceduralMeshComponent;
@@ -14,7 +15,13 @@ struct FArcVertex {
 struct FArcTarget {
  FVector Position;
  float HP=320,Flash=0,Respawn=0;
+ FVector Home{},Aim{},Velocity{};
+ float Delay=0,Wind=0,Shock=0,Stun=0;
+ bool Ranged=false;
+ float Radius() const {return Ranged?146.f:116.f;}
+ float Charge() const {return Ranged?1.18f:.87f;}
 };
+struct FArcWave { FVector Point,Dir; int32 Type,Mask=0; float Life=.85f; };
 struct FArcHit { FVector Point; float Time; int32 Damage; };
 UCLASS()
 class AArcGame : public AGameModeBase {
@@ -34,8 +41,21 @@ public:
  TArray<FArcHit> Hits;
  float SkillCD=0,DashCD=0,ChainTTL=0,Age=0,ActionTime=0,Lock=0;
  int32 Action=0,Chain=0;
- bool Ready=false;
+ float Health=300,Energy=50,WaveCD=0,GuardCD=0,Guard=0,Hurt=0,Immune=0,Reward=0,Burst=0;
+ int32 Weapon=0,Kills=0,Skill=0,Notice=0;
+ bool Ready=false,Engaged=false;
+ bool bAnime=false;
 private:
+ FShinoSkin Avatar;
+ TArray<int32> BladeIndices,BodyIndices;
+ TArray<FArcWave> Waves;
+ FVector Recoil{},Origin{};
+ int32 NextWeapon=-1,Pulses=0,Buffered=0;
+ float BufferTime=0,StepSize=0;
+ void Deal(int32 Index,int32 Damage,float Push,bool Stagger=false);
+ void Combat(float Dt);
+ void Equip(int32 Id);
+ UPROPERTY() TObjectPtr<UMaterialInterface> Silk;
  UPROPERTY() TObjectPtr<UProceduralMeshComponent> Model;
  UPROPERTY() TObjectPtr<UProceduralMeshComponent> WorldMesh;
  UPROPERTY() TObjectPtr<UProceduralMeshComponent> Effects;
@@ -54,10 +74,11 @@ private:
  TArray<FLinearColor> Tints;
  TArray<FVector2D> UV;
  int32 Bones=0,Marked=0,TestFrame=0;
- float Yaw=0,Look=0,Pitch=-14,Zoom=355,Blend=0,Freeze=0,Kick=0;
+ float Yaw=0,Look=0,Pitch=-11,Zoom=395,Blend=0,Freeze=0,Kick=0;
  bool Follow=false,Queued=false,Testing=false;
  FVector Heading=FVector::ForwardVector,MoveInput=FVector::ZeroVector;
  int32 Focus=-1;
+ int32 LastTake=-1;
  void ResetStage();
  void MakeWorld();
  bool LoadModel();

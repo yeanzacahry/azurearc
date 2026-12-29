@@ -2,7 +2,12 @@
 /Intermediate/
 /Saved/
 /DerivedDataCache/
-/Dev/
+/Dev/*
+!/Dev/MotionTools/
+/Dev/MotionTools/*
+!/Dev/MotionTools/unpack.cjs
+!/Dev/MotionTools/package.json
+!/Dev/MotionTools/package-lock.json
 /.vs/
 *.sln
 *.VC.db
@@ -10,7 +15,4 @@
 *.blend1
 __pycache__/
 *.pyc
-/Art/Models/
-/Content/Arc/T_Shino.uasset
-/Content/Arc/M_Silk.uasset
 .env*

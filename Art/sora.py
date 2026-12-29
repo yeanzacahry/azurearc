@@ -234,6 +234,6 @@ for a in b.context.screen.areas:
   sp.region_3d.view_perspective='CAMERA'
 b.ops.object.select_all(action='DESELECT');rig.select_set(True);b.context.view_layer.objects.active=rig
 b.ops.wm.save_as_mainfile(filepath=str(base/'Art/Sora.blend'))
-b.ops.render.render(write_still=True)
+if '--bake-only' not in sys.argv:b.ops.render.render(write_still=True)
 
 

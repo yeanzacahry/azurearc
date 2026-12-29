@@ -1,6 +1,8 @@
 # Animations at 60 Hz. Axes are +X actor left, -Y forward. Positions in cm.
 sc.render.fps=60
-clips=[('Idle',150),('Run',34),('Cut',26),('Return',28),('Orbit',42),('Slip',24),('Surge',48)]
+sys.path.insert(0,str(base/'Art'))
+import retarget as lib
+clips=[('Idle',150),('Run',34),('Cut',26),('Return',28),('Orbit',42),('Slip',24),('Surge',48),('Cinder',34),('Rise',36),('Comet',54),('Needle',28),('Reed',30),('Dragon',42),('Ward',30)]
 def clamp(t):return max(0,min(1,t))
 def smooth(t):
  t=clamp(t);return t*t*(3-2*t)
@@ -115,9 +117,86 @@ def pose(i,t):
   focus=18*arc;drive=48*speed+24*finish;whip=48*finish-12*speed
   feet[-1]=[-17-5*finish,16+20*speed+14*finish,13*speed,-12*speed,-7+13*finish]
   feet[1]=[15,-14-30*speed-8*finish,18*speed+6*finish,42*speed+12*finish,22]
+ if 7<=i<=12:
+  # The hips lead the shoulder, the grip leads the tip. Follow-through outlasts the strike.
+  heavy=i<10
+  last=i in (9,12)
+  into=.55 if last else .422
+  def beats(x,offset=0):
+   return track(t-offset,(0,x[0]),(into*.56,x[1]),(into,x[2]),(into+.135,x[3]),(.79,x[4]),(1,x[5]))
+  coil=hump(t,0,into*.55,into+.025)
+  blow=hump(t,into*.52,into+.05,1)
+  recover=hump(t,into+.025,into+.20,.98)
+  power=1 if heavy else .72
+  direction=-1 if i in (8,11) else 1
+  shift=2+5*direction*coil-7*direction*blow
+  hip=-12+direction*(-22*coil+32*blow)
+  twist=-23+direction*(-35*coil+62*hump(t,into*.61,into+.11,1))
+  bank=2+direction*power*(13*coil-17*blow)
+  lean=8+power*(12*coil+26*blow+4*recover)
+  focus=-8*direction*coil+direction*8*blow
+  nod=3*coil-7*blow;forward=-1-8*coil+16*blow
+  drop=4.8+power*(11*coil+14*blow+3*recover)
+  off=4+41*coil-42*blow;fan=24+27*blow;fold=41+19*coil-22*blow
+  drive=34*blow+12*recover;whip=direction*48*hump(t,into*.63,into+.22,1)
+  elbow=26+34*coil-20*blow+17*recover
+  if i==7: # high diagonal cleave
+   arm=beats([18,112,96,67,49,18]);shoulder=beats([-49,-73,-21,39,23,-49])
+   edge=beats([-60,-134,-10,84,73,-60],.022)
+   elev=beats([-22,43,5,-29,-14,-22],.028)
+  if i==8: # sweep up through the opposite shoulder
+   arm=beats([48,41,78,121,92,18]);shoulder=beats([20,14,-33,-74,-56,-49])
+   edge=beats([62,84,9,-84,-106,-60],.015)
+   elev=beats([-18,-20,-6,42,32,-22])
+  if i==9: # spring up, accelerate down, absorb the weight
+   air=hump(t,.11,.36,.56)
+   drop-=29*air;drop+=6*recover
+   twist=-23-19*coil+22*blow
+   arm=beats([67,143,66,41,38,18]);shoulder=beats([-46,-11,-4,-9,-23,-49])
+   edge=beats([-70,-44,-6,6,-12,-60]);elev=beats([26,108,-14,-38,-28,-22])
+   lean+=9*recover
+   elbow+=15*blow
+  if i in (10,12): # point first, accelerate through the centreline and draw back
+   arm=beats([18,9,83,88,34,18]);shoulder=beats([-49,-52,-5,-3,-40,-49])
+   elbow=beats([26,84,7,7,73,26])
+   edge=beats([-60,-14,1,3,-26,-60]);elev=beats([-16,4,-3,4,22,-16])
+   hip=-12-24*coil+27*blow;twist=-23-28*coil+33*blow
+   off=4+61*coil-45*blow
+   if last:
+    lean+=14*blow;forward+=9*blow;drop+=8*blow
+    elev=beats([-16,27,-11,2,36,-16])
+  if i==11:
+   arm=beats([36,64,79,83,48,18]);shoulder=beats([-18,24,-24,-86,-69,-49])
+   edge=beats([0,86,5,-106,-120,-60],.022);elev=beats([4,13,0,12,13,-16])
+  step=blow
+  feet[-1]=[-17-6*step,16+18*step,13*hump(t,.04,into*.52,into)+6*hump(t,.71,.86,1),-8*coil,-7+15*step]
+  feet[1]=[15+4*coil,-14-11*step,6*blow+7*hump(t,into+.12,.77,1),18*blow,22]
+  if i==9:
+   feet[-1][2]+=28*air;feet[1][2]+=39*air;feet[1][3]+=27*air
+ if i==13:
+  hold=hump(t,0,.23,1)**.47
+  drop+=12*hold;lean+=13*hold;twist+=24*hold
+  arm+=46*hold;elbow+=36*hold;shoulder+=44*hold
+  edge+=126*hold;elev+=78*hold
+  off+=41*hold;fold+=23*hold;fan-=12*hold
+  drive+=12*hold;whip+=13*hold
+ # Heel-to-toe roll, plus a short sliding plant rather than moving every foot with the pelvis.
+ if i in (2,3,7,8,10,11,12):
+  land=.54 if i==12 else .42
+  lock=hump(t,0,.16,land+.10)
+  feet[1][1]+=7*lock
+  feet[-1][1]+=9*hump(t,.09,land-.07,land+.23)
+  feet[-1][2]+=2*hump(t,.07,.23,land)
+ if i==1:
+  lean-=3;bank+=2*sin(ph-.7);nod=-1.5*cos(2*ph-.8)
+ if i==0:
+  shoulder+=3.8*sin(ph-.3);fold+=3*sin(ph-.56)
+  focus+=4*sin(ph);nod+=1.8*sin(ph-.35);bank+=2.5*sin(ph-.7)
+  twist+=3*sin(ph-.42);arm+=3*sin(ph-.64)
+  edge+=4*sin(ph-.87)
  # Solve the two leg chains from the intended foot contacts. Knees bend toward the toes.
  root=V((shift,-forward,-drop));H=rot(z=hip)
- G={'Hips':H,'Body':rot(-lean,bank,twist),'Head':rot(nod+.18*(-lean),bank*.22,focus)}
+ G={'Hips':H,'Body':rot(lean*.84,bank,twist),'Head':rot(nod+.26*lean,bank*.22,focus)}
  for k in (-1,1):
   x,f,h,pitch,angle=feet[k]
   foot=rot(pitch,0,angle)
@@ -145,6 +224,11 @@ def pose(i,t):
  elev=max(elev,-math.degrees(math.asin(clamp((wrist.z-6)/105))))
  G['Blade']=rot(-elev,bank*.65,edge)
  G['Stream']=G['Body']@rot(12+drive*.73+5*sin(ph-.8)*breathe,5+whip*.31,whip+9*sin(ph-.43)*breathe-14)
+ if i in lib.sequences:
+  root,imported=lib.mixed(i,t)
+  G.update(imported);spin=0
+  G['Stream']=G['Body']@rot(16+drive*.48,5+whip*.22,whip*.7-14)
+  for k in (-1,1):G['Tail'+str(k)]=G['Hips']@rot(7+drive,-k*(6+.34*drive),whip*.62)
  for name,bn in rig.pose.bones.items():
   bn.rotation_mode='QUATERNION'
   q=G[bn.parent.name].inverted()@G[name] if bn.parent else rot(z=spin)@G[name]

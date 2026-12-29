@@ -1,0 +1,30 @@
+import unreal as u
+import os
+tools=u.AssetToolsHelpers.get_asset_tools()
+t=u.AssetImportTask()
+for key,value in dict(filename=os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()),'Dev','vrmaps','T_Shino.png'),destination_path='/Game/Arc',replace_existing=True,automated=True,save=True).items():
+ t.set_editor_property(key,value)
+tools.import_asset_tasks([t])
+tex=u.load_asset('/Game/Arc/T_Shino')
+assert tex
+tex.set_editor_property('never_stream',True)
+tex.set_editor_property('srgb',True)
+u.EditorAssetLibrary.save_loaded_asset(tex,False)
+m=u.load_asset('/Game/Arc/M_Silk') if u.EditorAssetLibrary.does_asset_exist('/Game/Arc/M_Silk') else tools.create_asset('M_Silk','/Game/Arc',u.Material,u.MaterialFactoryNew())
+m.set_editor_property('two_sided',True)
+m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
+m.set_editor_property('blend_mode',u.BlendMode.BLEND_MASKED)
+m.set_editor_property('opacity_mask_clip_value',.39)
+ed=u.MaterialEditingLibrary
+ed.delete_all_material_expressions(m)
+v=ed.create_material_expression(m,u.MaterialExpressionVertexColor,-600,280)
+s=ed.create_material_expression(m,u.MaterialExpressionTextureSample,-600,-130)
+s.set_editor_property('texture',tex)
+a=ed.create_material_expression(m,u.MaterialExpressionMultiply,-300,0)
+assert ed.connect_material_expressions(s,'RGB',a,'A')
+assert ed.connect_material_expressions(v,'',a,'B')
+assert ed.connect_material_property(a,'',u.MaterialProperty.MP_EMISSIVE_COLOR)
+assert ed.connect_material_property(s,'A',u.MaterialProperty.MP_OPACITY_MASK)
+ed.recompile_material(m)
+assert u.EditorAssetLibrary.save_loaded_asset(m,False)
+u.log("SILK READY")

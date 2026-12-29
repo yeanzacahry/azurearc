@@ -1,0 +1,21 @@
+import unreal as u
+p='/Game/Arc/M_Ink'
+tools=u.AssetToolsHelpers.get_asset_tools()
+m=tools.create_asset("M_Ink","/Game/Arc",u.Material,u.MaterialFactoryNew()) if not u.EditorAssetLibrary.does_asset_exist(p) else u.load_asset(p)
+m.set_editor_property('two_sided',True)
+m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
+ed=u.MaterialEditingLibrary
+ed.delete_all_material_expressions(m)
+v=ed.create_material_expression(m,u.MaterialExpressionVertexColor,-600,0)
+t=ed.create_material_expression(m,u.MaterialExpressionTextureCoordinate,-800,250)
+s=ed.create_material_expression(m,u.MaterialExpressionComponentMask,-550,250)
+s.set_editor_property('r',True)
+s.set_editor_property('g',False)
+a=ed.create_material_expression(m,u.MaterialExpressionMultiply,-290,0)
+assert ed.connect_material_expressions(t,"",s,"")
+assert ed.connect_material_expressions(v,"",a,"A")
+assert ed.connect_material_expressions(s,"",a,"B")
+assert ed.connect_material_property(a,"",u.MaterialProperty.MP_EMISSIVE_COLOR)
+ed.recompile_material(m)
+assert u.EditorAssetLibrary.save_loaded_asset(m,False)
+u.log("AZURE MATERIAL OK")

@@ -1,0 +1,16 @@
+/Binaries/
+/Intermediate/
+/Saved/
+/DerivedDataCache/
+/Dev/
+/.vs/
+*.sln
+*.VC.db
+*.log
+*.blend1
+__pycache__/
+*.pyc
+/Art/Models/
+/Content/Arc/T_Shino.uasset
+/Content/Arc/M_Silk.uasset
+.env*
